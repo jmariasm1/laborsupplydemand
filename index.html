@@ -1,0 +1,871 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Labor Market Supply and Demand Model</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fff9f1;
+      --ink: #1f2933;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-soft: #cceeea;
+      --demand: #c2410c;
+      --supply: #2563eb;
+      --grid: #dad3c8;
+      --warn: #b91c1c;
+      --ok: #166534;
+      --shadow: 0 8px 24px rgba(24, 39, 75, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 8% 10%, #fff2de 0%, transparent 32%),
+        radial-gradient(circle at 92% 20%, #d7f4ef 0%, transparent 34%),
+        linear-gradient(160deg, #f5f1e8 0%, #ece6db 60%, #f7f3ec 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 1.2rem;
+    }
+
+    .app {
+      max-width: 1500px;
+      margin: 0 auto;
+      background: color-mix(in srgb, var(--panel) 94%, white 6%);
+      border: 1px solid #e7dfd3;
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    header {
+      padding: 1.3rem 1.4rem 1rem;
+      background: linear-gradient(135deg, #134e4a 0%, #0f766e 55%, #0a5f57 100%);
+      color: #f9fffd;
+    }
+
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      font-size: clamp(1.2rem, 2vw, 2rem);
+    }
+
+    .subtitle {
+      margin-top: 0.35rem;
+      opacity: 0.95;
+      font-size: clamp(0.85rem, 1.3vw, 1.05rem);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 440px minmax(520px, 1fr);
+      gap: 1rem;
+      padding: 1rem;
+    }
+
+    .panel {
+      background: #fffcf8;
+      border: 1px solid #e8dfd2;
+      border-radius: 14px;
+      padding: 0.9rem;
+    }
+
+    .controls {
+      display: grid;
+      gap: 0.8rem;
+      align-content: start;
+      max-height: calc(100vh - 160px);
+      overflow: auto;
+      padding-right: 0.35rem;
+    }
+
+    .scenario-box {
+      border: 1px solid #eadfce;
+      border-radius: 12px;
+      padding: 0.8rem;
+      background: linear-gradient(180deg, #fffaf3 0%, #fffefc 100%);
+    }
+
+    .scenario-box h3 {
+      margin: 0 0 0.5rem;
+      font-size: 0.98rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+    }
+
+    .field {
+      display: grid;
+      gap: 0.2rem;
+      margin-bottom: 0.4rem;
+    }
+
+    label {
+      font-size: 0.77rem;
+      color: #2b3440;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.35rem;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.69rem;
+      font-weight: 500;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid #d8cebf;
+      border-radius: 8px;
+      padding: 0.35rem 0.45rem;
+      font-size: 0.87rem;
+      background: white;
+      color: var(--ink);
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.2rem;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.83rem;
+      cursor: pointer;
+      color: white;
+      background: var(--accent);
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    button.secondary {
+      background: #334155;
+    }
+
+    .chart-area {
+      display: grid;
+      gap: 0.8rem;
+      grid-template-rows: auto 1fr auto;
+      min-height: 620px;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      min-height: 460px;
+    }
+
+    .chart-card {
+      border: 1px solid #e3dacb;
+      border-radius: 12px;
+      background: white;
+      padding: 0.5rem;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 0.35rem;
+    }
+
+    .chart-title {
+      font-size: 0.87rem;
+      font-weight: 700;
+      color: #1f2937;
+      padding-left: 0.25rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: 420px;
+      border-radius: 8px;
+      border: 1px solid #ece4d8;
+      background: linear-gradient(180deg, #fffdf9 0%, #fff9f0 100%);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      font-size: 0.74rem;
+      color: #1f2937;
+      padding: 0.2rem 0.25rem 0.05rem;
+    }
+
+    .swatch {
+      display: inline-flex;
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      margin-right: 0.22rem;
+      vertical-align: middle;
+    }
+
+    .results {
+      border: 1px solid #e8decd;
+      border-radius: 12px;
+      background: #fffdf8;
+      padding: 0.75rem;
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .kpi {
+      border: 1px solid #e8ddca;
+      border-radius: 10px;
+      padding: 0.45rem;
+      background: white;
+    }
+
+    .kpi .name {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .kpi .value {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.12rem;
+      color: #1f2937;
+    }
+
+    .delta-up {
+      color: var(--ok);
+    }
+
+    .delta-down {
+      color: var(--warn);
+    }
+
+    .notes {
+      font-size: 0.78rem;
+      color: #374151;
+      line-height: 1.35;
+    }
+
+    .formula {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.75rem;
+      color: #1f2937;
+      background: #f8f5ef;
+      border: 1px solid #e7ddce;
+      border-radius: 8px;
+      padding: 0.45rem;
+    }
+
+    @media (max-width: 1200px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .charts {
+        grid-template-columns: 1fr;
+      }
+
+      .kpis {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      canvas {
+        height: 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Labor Market Supply and Demand Model</h1>
+      <div class="subtitle">General Macroeconomics - Universidad EAFIT - José Miguel Arias Mejía</div>
+    </header>
+
+    <main class="layout">
+      <section class="panel controls">
+        <div class="formula">
+          Demand (gross wage): w = (a_d - tau_d) - gamma*L<br />
+          Supply (gross wage): w = (a_s + tau_s) + delta*L
+        </div>
+
+        <div class="scenario-box">
+          <h3>Scenario A (Baseline)</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label>a_d <span class="hint">Demand intercept</span></label>
+              <input type="number" id="A_ad" value="18" step="0.1" />
+            </div>
+            <div class="field">
+              <label>a_s <span class="hint">Supply intercept</span></label>
+              <input type="number" id="A_as" value="2" step="0.1" />
+            </div>
+            <div class="field">
+              <label>gamma <span class="hint">Demand slope > 0</span></label>
+              <input type="number" id="A_gamma" value="0.9" min="0.01" step="0.05" />
+            </div>
+            <div class="field">
+              <label>delta <span class="hint">Supply slope > 0</span></label>
+              <input type="number" id="A_delta" value="0.6" min="0.01" step="0.05" />
+            </div>
+            <div class="field">
+              <label>Minimum wage <span class="hint">0 = none</span></label>
+              <input type="number" id="A_wmin" value="0" min="0" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Tax/Subsidy demand (tau_d)</label>
+              <input type="number" id="A_taud" value="0" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Tax/Subsidy supply (tau_s)</label>
+              <input type="number" id="A_taus" value="0" step="0.1" />
+            </div>
+          </div>
+        </div>
+
+        <div class="scenario-box">
+          <h3>Scenario B (Comparative Statics / Policy)</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label>a_d <span class="hint">Demand intercept</span></label>
+              <input type="number" id="B_ad" value="18" step="0.1" />
+            </div>
+            <div class="field">
+              <label>a_s <span class="hint">Supply intercept</span></label>
+              <input type="number" id="B_as" value="2" step="0.1" />
+            </div>
+            <div class="field">
+              <label>gamma <span class="hint">Demand slope > 0</span></label>
+              <input type="number" id="B_gamma" value="0.9" min="0.01" step="0.05" />
+            </div>
+            <div class="field">
+              <label>delta <span class="hint">Supply slope > 0</span></label>
+              <input type="number" id="B_delta" value="0.6" min="0.01" step="0.05" />
+            </div>
+            <div class="field">
+              <label>Minimum wage <span class="hint">0 = none</span></label>
+              <input type="number" id="B_wmin" value="0" min="0" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Tax/Subsidy demand (tau_d)</label>
+              <input type="number" id="B_taud" value="0" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Tax/Subsidy supply (tau_s)</label>
+              <input type="number" id="B_taus" value="0" step="0.1" />
+            </div>
+          </div>
+          <div class="buttons">
+            <button id="copyBaseline" class="secondary">Copy A into B</button>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button id="resetDefaults" class="secondary">Reset defaults</button>
+          <button id="exportCSV">Export scenarios + equilibria (CSV)</button>
+        </div>
+      </section>
+
+      <section class="chart-area">
+        <div class="charts">
+          <article class="chart-card">
+            <div class="chart-title">Scenario A</div>
+            <canvas id="chartA" width="680" height="440"></canvas>
+            <div class="legend">
+              <span><span class="swatch" style="background: var(--demand);"></span>Labor demand</span>
+              <span><span class="swatch" style="background: var(--supply);"></span>Labor supply</span>
+              <span><span class="swatch" style="background: #111827;"></span>Equilibrium / Employment</span>
+              <span><span class="swatch" style="background: #7c3aed;"></span>Minimum wage</span>
+              <span><span class="swatch" style="background: #9ca3af;"></span>Dashed = Scenario A reference</span>
+            </div>
+            <div class="buttons">
+              <button id="savePngA" class="secondary">Export Scenario A PNG</button>
+            </div>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-title">Scenario B</div>
+            <canvas id="chartB" width="680" height="440"></canvas>
+            <div class="legend">
+              <span><span class="swatch" style="background: var(--demand);"></span>Labor demand</span>
+              <span><span class="swatch" style="background: var(--supply);"></span>Labor supply</span>
+              <span><span class="swatch" style="background: #111827;"></span>Equilibrium / Employment</span>
+              <span><span class="swatch" style="background: #7c3aed;"></span>Minimum wage</span>
+            </div>
+            <div class="buttons">
+              <button id="savePngB" class="secondary">Export Scenario B PNG</button>
+            </div>
+          </article>
+        </div>
+
+        <section class="results">
+          <div class="chart-title">Comparative Statics (B relative to A)</div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="name">Wage to workers (A)</div>
+              <div class="value" id="kpi_wA">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">Wage to workers (B)</div>
+              <div class="value" id="kpi_wB">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">% change wage</div>
+              <div class="value" id="kpi_dw">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">Employment % change</div>
+              <div class="value" id="kpi_dL">-</div>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="kpi">
+              <div class="name">Employment (A)</div>
+              <div class="value" id="kpi_LA">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">Employment (B)</div>
+              <div class="value" id="kpi_LB">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">Firm labor cost A</div>
+              <div class="value" id="kpi_cfA">-</div>
+            </div>
+            <div class="kpi">
+              <div class="name">Firm labor cost B</div>
+              <div class="value" id="kpi_cfB">-</div>
+            </div>
+          </div>
+          <div class="notes" id="notes"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const defaults = {
+      A_ad: 18, A_as: 2, A_gamma: 0.9, A_delta: 0.6, A_wmin: 0, A_taud: 0, A_taus: 0,
+      B_ad: 18, B_as: 2, B_gamma: 0.9, B_delta: 0.6, B_wmin: 0, B_taud: 0, B_taus: 0
+    };
+
+    const ids = Object.keys(defaults);
+    const inputs = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+    const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : "N/A";
+
+    function n(id) {
+      return Number(inputs[id].value);
+    }
+
+    function scenario(prefix) {
+      return {
+        ad: n(prefix + "_ad"),
+        as: n(prefix + "_as"),
+        gamma: Math.max(0.01, n(prefix + "_gamma")),
+        delta: Math.max(0.01, n(prefix + "_delta")),
+        wmin: Math.max(0, n(prefix + "_wmin")),
+        taud: n(prefix + "_taud"),
+        taus: n(prefix + "_taus")
+      };
+    }
+
+    function solve(s) {
+      const interceptD = s.ad - s.taud;
+      const interceptS = s.as + s.taus;
+
+      const L0 = (interceptD - interceptS) / (s.gamma + s.delta);
+      const Lstar = Math.max(0, L0);
+      const wStar = interceptS + s.delta * Lstar;
+
+      let wageGross = wStar;
+      let employment = Lstar;
+      let supplyAtW = Lstar;
+      let demandAtW = Lstar;
+      let bindingMW = false;
+
+      if (s.wmin > wStar) {
+        bindingMW = true;
+        const Ld = Math.max(0, (interceptD - s.wmin) / s.gamma);
+        const Ls = Math.max(0, (s.wmin - interceptS) / s.delta);
+        employment = Math.min(Ld, Ls);
+        demandAtW = Ld;
+        supplyAtW = Ls;
+        wageGross = s.wmin;
+      }
+
+      const wageWorker = wageGross - s.taus;
+      const wageFirm = wageGross + s.taud;
+      const unemployment = Math.max(0, supplyAtW - demandAtW);
+
+      return {
+        ...s,
+        interceptD,
+        interceptS,
+        L_competitive: Lstar,
+        w_competitive: wStar,
+        wageGross,
+        wageWorker,
+        wageFirm,
+        employment,
+        demandAtW,
+        supplyAtW,
+        unemployment,
+        bindingMW
+      };
+    }
+
+    function scaleBounds(rA, rB) {
+      const candidatesL = [
+        rA.L_competitive, rB.L_competitive,
+        rA.employment, rB.employment,
+        rA.supplyAtW, rB.supplyAtW,
+        rA.demandAtW, rB.demandAtW,
+        12
+      ].filter(Number.isFinite);
+
+      const candidatesW = [
+        rA.w_competitive, rB.w_competitive,
+        rA.wageGross, rB.wageGross,
+        rA.wageWorker, rB.wageWorker,
+        rA.wageFirm, rB.wageFirm,
+        rA.wmin, rB.wmin,
+        rA.interceptD, rB.interceptD,
+        rA.interceptS, rB.interceptS,
+        12
+      ].filter(Number.isFinite);
+
+      const maxL = Math.max(...candidatesL, 1);
+      const maxW = Math.max(...candidatesW, 1);
+      return {
+        Lmax: Math.max(10, maxL * 1.35),
+        Wmax: Math.max(10, maxW * 1.35)
+      };
+    }
+
+    function drawChart(canvas, r, bounds, reference = null) {
+      const ctx = canvas.getContext("2d");
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const m = { t: 20, r: 18, b: 44, l: 56 };
+      const pw = cw - m.l - m.r;
+      const ph = ch - m.t - m.b;
+      const x = L => m.l + (L / bounds.Lmax) * pw;
+      const y = W => m.t + ph - (W / bounds.Wmax) * ph;
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = "#fffdf8";
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.strokeStyle = getCSS("--grid");
+      ctx.lineWidth = 1;
+      const xTicks = 6;
+      const yTicks = 6;
+
+      for (let i = 0; i <= xTicks; i += 1) {
+        const xv = (bounds.Lmax / xTicks) * i;
+        const xp = x(xv);
+        ctx.beginPath();
+        ctx.moveTo(xp, m.t);
+        ctx.lineTo(xp, ch - m.b);
+        ctx.stroke();
+
+        ctx.fillStyle = "#374151";
+        ctx.font = "11px Segoe UI";
+        ctx.textAlign = "center";
+        ctx.fillText(fmt(xv, 1), xp, ch - m.b + 16);
+      }
+
+      for (let j = 0; j <= yTicks; j += 1) {
+        const yv = (bounds.Wmax / yTicks) * j;
+        const yp = y(yv);
+        ctx.beginPath();
+        ctx.moveTo(m.l, yp);
+        ctx.lineTo(cw - m.r, yp);
+        ctx.stroke();
+
+        ctx.fillStyle = "#374151";
+        ctx.font = "11px Segoe UI";
+        ctx.textAlign = "right";
+        ctx.fillText(fmt(yv, 1), m.l - 7, yp + 4);
+      }
+
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(m.l, ch - m.b);
+      ctx.lineTo(cw - m.r, ch - m.b);
+      ctx.lineTo(cw - m.r - 4, ch - m.b - 3);
+      ctx.moveTo(cw - m.r, ch - m.b);
+      ctx.lineTo(cw - m.r - 4, ch - m.b + 3);
+      ctx.moveTo(m.l, ch - m.b);
+      ctx.lineTo(m.l, m.t);
+      ctx.lineTo(m.l - 3, m.t + 4);
+      ctx.moveTo(m.l, m.t);
+      ctx.lineTo(m.l + 3, m.t + 4);
+      ctx.stroke();
+
+      ctx.fillStyle = "#1f2937";
+      ctx.font = "12px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText("Labor, L", m.l + pw / 2, ch - 10);
+      ctx.save();
+      ctx.translate(14, m.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("Gross wage, w", 0, 0);
+      ctx.restore();
+
+      const Ld0 = 0;
+      const Wd0 = r.interceptD;
+      const Ld1 = bounds.Lmax;
+      const Wd1 = r.interceptD - r.gamma * Ld1;
+
+      const Ls0 = 0;
+      const Ws0 = r.interceptS;
+      const Ls1 = bounds.Lmax;
+      const Ws1 = r.interceptS + r.delta * Ls1;
+
+      if (reference) {
+        const rLd0 = 0;
+        const rWd0 = reference.interceptD;
+        const rLd1 = bounds.Lmax;
+        const rWd1 = reference.interceptD - reference.gamma * rLd1;
+        const rLs0 = 0;
+        const rWs0 = reference.interceptS;
+        const rLs1 = bounds.Lmax;
+        const rWs1 = reference.interceptS + reference.delta * rLs1;
+        line(ctx, x(rLd0), y(rWd0), x(rLd1), y(rWd1), getCSS("--demand"), 1.6, [7, 5]);
+        line(ctx, x(rLs0), y(rWs0), x(rLs1), y(rWs1), getCSS("--supply"), 1.6, [7, 5]);
+      }
+
+      line(ctx, x(Ld0), y(Wd0), x(Ld1), y(Wd1), getCSS("--demand"), 2.6);
+      line(ctx, x(Ls0), y(Ws0), x(Ls1), y(Ws1), getCSS("--supply"), 2.6);
+
+      if (r.wmin > 0) {
+        line(ctx, x(0), y(r.wmin), x(bounds.Lmax), y(r.wmin), "#7c3aed", 1.8, [6, 4]);
+      }
+
+      point(ctx, x(r.employment), y(r.wageGross), 4.8, "#111827");
+
+      if (r.bindingMW) {
+        point(ctx, x(r.demandAtW), y(r.wageGross), 3.8, getCSS("--demand"));
+        point(ctx, x(r.supplyAtW), y(r.wageGross), 3.8, getCSS("--supply"));
+        line(ctx, x(r.demandAtW), y(r.wageGross), x(r.supplyAtW), y(r.wageGross), "#ef4444", 1.6, [4, 3]);
+        line(ctx, x(r.demandAtW), y(0), x(r.demandAtW), y(r.wageGross), "#9ca3af", 1.2, [4, 3]);
+        line(ctx, x(r.supplyAtW), y(0), x(r.supplyAtW), y(r.wageGross), "#9ca3af", 1.2, [4, 3]);
+      }
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "11px Segoe UI";
+      ctx.textAlign = "left";
+      ctx.fillText(`w (gross) = ${fmt(r.wageGross, 2)}`, x(r.employment) + 7, y(r.wageGross) - 8);
+      ctx.fillText(`L = ${fmt(r.employment, 2)}`, x(r.employment) + 7, y(r.wageGross) + 11);
+      if (r.bindingMW) {
+        ctx.fillText(`Ld = ${fmt(r.demandAtW, 2)}`, x(r.demandAtW) + 6, y(r.wageGross) - 24);
+        ctx.fillText(`Ls = ${fmt(r.supplyAtW, 2)}`, x(r.supplyAtW) + 6, y(r.wageGross) - 24);
+        ctx.fillText(`U = ${fmt(r.unemployment, 2)}`, x((r.demandAtW + r.supplyAtW) / 2) + 6, y(r.wageGross) - 38);
+      }
+    }
+
+    function line(ctx, x1, y1, x2, y2, color, w, dash = []) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function point(ctx, x, y, r, color) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    function getCSS(v) {
+      return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    }
+
+    function pct(newV, oldV) {
+      if (!Number.isFinite(newV) || !Number.isFinite(oldV) || Math.abs(oldV) < 1e-9) return NaN;
+      return ((newV - oldV) / Math.abs(oldV)) * 100;
+    }
+
+    function clsFor(value) {
+      if (!Number.isFinite(value)) return "";
+      return value >= 0 ? "delta-up" : "delta-down";
+    }
+
+    function updateKPI(rA, rB) {
+      const dw = pct(rB.wageWorker, rA.wageWorker);
+      const dL = pct(rB.employment, rA.employment);
+
+      text("kpi_wA", fmt(rA.wageWorker));
+      text("kpi_wB", fmt(rB.wageWorker));
+      text("kpi_LA", fmt(rA.employment));
+      text("kpi_LB", fmt(rB.employment));
+      text("kpi_cfA", fmt(rA.wageFirm));
+      text("kpi_cfB", fmt(rB.wageFirm));
+
+      const dwEl = document.getElementById("kpi_dw");
+      const dLEl = document.getElementById("kpi_dL");
+      dwEl.textContent = Number.isFinite(dw) ? `${dw.toFixed(2)}%` : "N/A";
+      dLEl.textContent = Number.isFinite(dL) ? `${dL.toFixed(2)}%` : "N/A";
+      dwEl.className = `value ${clsFor(dw)}`;
+      dLEl.className = `value ${clsFor(dL)}`;
+
+      const notes = [];
+      notes.push(`Scenario A: w_gross = ${fmt(rA.wageGross)}, w_worker = ${fmt(rA.wageWorker)}, L = ${fmt(rA.employment)}.`);
+      notes.push(`Scenario B: w_gross = ${fmt(rB.wageGross)}, w_worker = ${fmt(rB.wageWorker)}, L = ${fmt(rB.employment)}.`);
+      if (rA.bindingMW || rB.bindingMW) {
+        if (rA.bindingMW) {
+          notes.push(`Scenario A (binding MW): Ld = ${fmt(rA.demandAtW)}, Ls = ${fmt(rA.supplyAtW)}, U = Ls - Ld = ${fmt(rA.unemployment)}.`);
+        }
+        if (rB.bindingMW) {
+          notes.push(`Scenario B (binding MW): Ld = ${fmt(rB.demandAtW)}, Ls = ${fmt(rB.supplyAtW)}, U = Ls - Ld = ${fmt(rB.unemployment)}.`);
+        }
+      }
+      if (rA.taud !== 0 || rB.taud !== 0 || rA.taus !== 0 || rB.taus !== 0) {
+        notes.push("Standard incidence picture: tau_d shifts demand and tau_s shifts supply in the gross-wage graph.");
+      }
+      document.getElementById("notes").textContent = notes.join(" ");
+    }
+
+    function text(id, v) {
+      document.getElementById(id).textContent = v;
+    }
+
+    function redraw() {
+      const rA = solve(scenario("A"));
+      const rB = solve(scenario("B"));
+      const bounds = scaleBounds(rA, rB);
+
+      drawChart(document.getElementById("chartA"), rA, bounds);
+      drawChart(document.getElementById("chartB"), rB, bounds, rA);
+      updateKPI(rA, rB);
+
+      window.__results = { rA, rB };
+    }
+
+    function download(uri, name) {
+      const a = document.createElement("a");
+      a.href = uri;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function saveCanvas(canvasId, name) {
+      const canvas = document.getElementById(canvasId);
+      download(canvas.toDataURL("image/png"), name);
+    }
+
+    function exportCSV() {
+      const { rA, rB } = window.__results || { rA: solve(scenario("A")), rB: solve(scenario("B")) };
+      const rows = [
+        ["Scenario","ad","as","gamma","delta","w_min","tau_d","tau_s","wage_gross","wage_worker","wage_firm","employment","competitive_wage_gross","competitive_employment","demand_at_w","supply_at_w","unemployment","binding_min_wage"],
+        row("A", rA),
+        row("B", rB),
+        [],
+        ["Comparative statics: B relative to A"],
+        ["Metric","Percent change"],
+        ["Wage to workers", pct(rB.wageWorker, rA.wageWorker)],
+        ["Employment", pct(rB.employment, rA.employment)],
+        ["Firm labor cost", pct(rB.wageFirm, rA.wageFirm)]
+      ];
+
+      const csv = rows.map(r => r.map(escapeCSV).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const uri = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      download(uri, `labor_market_scenarios_${stamp}.csv`);
+      URL.revokeObjectURL(uri);
+    }
+
+    function row(name, r) {
+      return [
+        name,
+        r.ad, r.as, r.gamma, r.delta, r.wmin,
+        r.taud, r.taus, r.wageGross, r.wageWorker, r.wageFirm, r.employment,
+        r.w_competitive, r.L_competitive,
+        r.demandAtW, r.supplyAtW, r.unemployment,
+        r.bindingMW
+      ];
+    }
+
+    function escapeCSV(v) {
+      if (v === null || v === undefined) return "";
+      const s = String(v);
+      if (s.includes(",") || s.includes('"') || s.includes("\n")) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function resetDefaults() {
+      ids.forEach(id => {
+        inputs[id].value = defaults[id];
+      });
+      redraw();
+    }
+
+    function copyAtoB() {
+      ["ad","as","gamma","delta","wmin","taud","taus"].forEach(k => {
+        inputs[`B_${k}`].value = inputs[`A_${k}`].value;
+      });
+      redraw();
+    }
+
+    ids.forEach(id => {
+      inputs[id].addEventListener("input", redraw);
+      inputs[id].addEventListener("change", redraw);
+    });
+
+    document.getElementById("savePngA").addEventListener("click", () => saveCanvas("chartA", "labor_market_scenario_A.png"));
+    document.getElementById("savePngB").addEventListener("click", () => saveCanvas("chartB", "labor_market_scenario_B.png"));
+    document.getElementById("exportCSV").addEventListener("click", exportCSV);
+    document.getElementById("copyBaseline").addEventListener("click", copyAtoB);
+    document.getElementById("resetDefaults").addEventListener("click", resetDefaults);
+
+    redraw();
+  </script>
+</body>
+</html>
